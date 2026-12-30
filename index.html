@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Code Predictor</title>
+
+<style>
+body {
+    background: #101827;
+    color: white;
+    font-family: Arial;
+    padding: 18px;
+    text-align: center;
+}
+
+.container {
+    max-width: 600px;
+    margin: auto;
+}
+
+h1 {
+    color: #38d9ff;
+}
+
+textarea {
+    width: 95%;
+    height: 180px;
+    background: #202d40;
+    color: white;
+    border: 1px solid #38d9ff;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 17px;
+    direction: ltr;
+}
+
+button {
+    background: #087ea4;
+    color: white;
+    border: none;
+    padding: 13px;
+    margin: 8px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #00a8d6;
+}
+
+.result {
+    background: #202d40;
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 10px;
+}
+
+.code {
+    direction: ltr;
+    font-size: 19px;
+    padding: 9px;
+    border-bottom: 1px solid #40516a;
+    letter-spacing: 2px;
+}
+
+small {
+    color: #9baec7;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🧠 Smart Code Predictor</h1>
+
+<p>محرك تحليل وتوقع الأكواد الذكي</p>
+
+<div class="result">
+
+<h3>قاعدة بيانات الأكواد</h3>
+
+<textarea id="codes" placeholder="أدخل الأكواد، كل كود في سطر"></textarea>
+
+<br>
+
+<button onclick="analyze()">تحليل الأكواد</button>
+
+<button onclick="generate()">توليد 20 احتمالاً</button>
+
+</div>
+
+<div class="result" id="statistics">
+<h3>نتائج التحليل</h3>
+انتظر إدخال البيانات.
+</div>
+
+<div class="result" id="predictions">
+<h3>التخمينات الجديدة</h3>
+</div>
+
+</div>
+
+<script>
+
+const saved = localStorage.getItem("smart_codes");
+
+const initialCodes = [
+"5288515310",
+"5314462710",
+"5336799210",
+"5715292020",
+"5744166010",
+"5668461910",
+"5568901310",
+"5020313910",
+"5111895610",
+"5680191610",
+"5584995510",
+"5735912810",
+"5759153110",
+"5957080410",
+"5513304510",
+"5715292010",
+"5020313910",
+"5734021820",
+"5164374010",
+"5858441710",
+"5301159635",
+"5437772011",
+"5947415611"
+];
+
+document.getElementById("codes").value =
+saved || initialCodes.join("\n");
+
+function getCodes() {
+
+    return document.getElementById("codes")
+    .value
+    .split(/\n/)
+    .map(x => x.trim())
+    .filter(x => /^\d{10}$/.test(x));
+
+}
+
+function analyze() {
+
+    let codes = getCodes();
+
+    if (codes.length < 2) {
+        alert("أدخل كودين على الأقل");
+        return;
+    }
+
+    localStorage.setItem(
+        "smart_codes",
+        codes.join("\n")
+    );
+
+    let stats = Array.from(
+        {length: 10},
+        () => Array(10).fill(0)
+    );
+
+    codes.forEach(code => {
+
+        for (let i = 0; i < 10; i++) {
+
+            let digit = Number(code[i]);
+
+            stats[i][digit]++;
+
+        }
+
+    });
+
+    let html = "<h3>تحليل الأرقام</h3>";
+
+    html += "عدد الأكواد: " + codes.length;
+
+    html += "<br><br>";
+
+    for (let i = 0; i < 10; i++) {
+
+        let sorted = stats[i]
+        .map((count, digit) => ({
+            digit,
+            count
+        }))
+        .sort((a,b) => b.count-a.count);
+
+        html += `
+        <div>
+        الخانة ${i+1}:
+        الرقم الأكثر تكراراً هو
+        <b>${sorted[0].digit}</b>
+        (${sorted[0].count} مرات)
+        </div>
+        `;
+
+    }
+
+    document.getElementById("statistics")
+    .innerHTML = html;
+
+}
+
+function generate() {
+
+    let codes = getCodes();
+
+    if (codes.length < 2) {
+        alert("أدخل الأكواد أولاً");
+        return;
+    }
+
+    let frequency = Array.from(
+        {length: 10},
+        () => Array(10).fill(0)
+    );
+
+    codes.forEach(code => {
+
+        for (let i = 0; i < 10; i++) {
+
+            frequency[i][Number(code[i])]++;
+        }
+
+    });
+
+    let known = new Set(codes);
+
+    let results = new Set();
+
+    let attempts = 0;
+
+    while (
+        results.size < 20 &&
+        attempts < 100000
+    ) {
+
+        attempts++;
+
+        let candidate = "";
+
+        for (let i = 0; i < 10; i++) {
+
+            let total = frequency[i]
+            .reduce((a,b) => a+b, 0);
+
+            let random = Math.random() * total;
+
+            let selected = 0;
+
+            for (let d = 0; d < 10; d++) {
+
+                random -= frequency[i][d];
+
+                if (random < 0) {
+                    selected = d;
+                    break;
+                }
+
+            }
+
+            candidate += selected;
+
+        }
+
+        if (
+            !known.has(candidate) &&
+            !results.has(candidate)
+        ) {
+            results.add(candidate);
+        }
+
+    }
+
+    let html = "<h3>🎯 الاحتمالات الجديدة</h3>";
+
+    let number = 1;
+
+    results.forEach(code => {
+
+        html += `
+        <div class="code">
+        ${number++} - ${code}
+        </div>
+        `;
+
+    });
+
+    document.getElementById("predictions")
+    .innerHTML = html;
+
+}
+
+</script>
+
+</body>
+</html>
