@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.smartcodepredictor.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.smartcodepredictor.app'
+        minSdk 23
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+    }
+
+    sourceSets {
+        main.assets.srcDirs += ["$buildDir/generated/web-assets"]
+    }
+}
+
+tasks.register('prepareWebAssets', Copy) {
+    from(rootProject.projectDir) {
+        include 'index.html', 'style.css', 'app.js'
+    }
+    into("$buildDir/generated/web-assets/www")
+}
+tasks.named('preBuild').configure { dependsOn('prepareWebAssets') }
