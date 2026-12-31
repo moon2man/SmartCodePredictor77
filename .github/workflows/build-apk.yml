@@ -28,15 +28,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # This project currently has no Gradle Wrapper files.
-      # Install the exact Gradle version required by Android Gradle Plugin 8.6.1.
       - name: Set up Gradle 8.7 and cache dependencies
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
+      # The setup-android action's default 'tools' package is obsolete.
+      # Install only platform-tools here; install API 35 packages below.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Cache Android SDK packages
         uses: actions/cache@v4
@@ -47,12 +49,6 @@ jobs:
           key: android-sdk-${{ runner.os }}-platform-35-build-tools-35.0.0
           restore-keys: |
             android-sdk-${{ runner.os }}-
-
-      - name: Accept Android SDK licenses
-        shell: bash
-        run: |
-          set +o pipefail
-          yes | sdkmanager --licenses
 
       - name: Install required Android SDK packages
         run: |
